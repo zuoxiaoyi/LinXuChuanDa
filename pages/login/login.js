@@ -12,6 +12,8 @@ Page(withShare({
     loading: false,
     error: '',
     redirectUrl: '',
+    // 协议同意：默认未勾选，必须用户主动勾选后才能登录（微信审核红线：不得默认强制同意）
+    agreementChecked: false,
     // 头像昵称填写能力（选填，替代已废弃的 wx.getUserProfile）
     avatarUrl: '',
     nickName: ''
@@ -43,8 +45,21 @@ Page(withShare({
     this.setData({ nickName: e.detail.value })
   },
 
+  // 主动勾选/取消协议；仅切换勾选态，不触发登录
+  onToggleAgreement() {
+    this.setData({ agreementChecked: !this.data.agreementChecked })
+  },
+
   async onLogin() {
     if (!this.data.canLogin || this.data.loading) return
+    // 二次校验：即便按钮 disabled 被绕过，未勾选协议也不允许登录
+    if (!this.data.agreementChecked) {
+      wx.showToast({
+        title: '请先阅读并同意《用户协议》和《隐私政策》',
+        icon: 'none'
+      })
+      return
+    }
 
     this.setData({ loading: true, canLogin: false, error: '' })
 

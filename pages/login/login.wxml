@@ -55,10 +55,30 @@
       <text class="profile-fill-hint">可一键使用微信头像与昵称，也可自行填写自定义资料</text>
     </view>
 
+    <!-- 协议需用户主动勾选同意，默认不勾选；未勾选时禁止登录（合规要求：不得默认强制同意） -->
+    <view class="agreement-row">
+      <view
+        class="agreement-checkbox {{agreementChecked ? 'is-checked' : ''}}"
+        bindtap="onToggleAgreement"
+        hover-class="agreement-checkbox-hover"
+        aria-role="checkbox"
+        aria-checked="{{agreementChecked}}"
+        aria-label="我已阅读并同意用户协议和隐私政策"
+      >
+        <text class="agreement-checkbox-tick" wx:if="{{agreementChecked}}">✓</text>
+      </view>
+      <view class="agreement-text">
+        <text>我已阅读并同意</text>
+        <text class="agreement-link" data-type="user_agreement" catchtap="onOpenLegal">《用户协议》</text>
+        <text>和</text>
+        <text class="agreement-link" data-type="privacy" catchtap="onOpenLegal">《隐私政策》</text>
+      </view>
+    </view>
+
     <button
       class="wechat-login-button"
       loading="{{loading}}"
-      disabled="{{!canLogin || loading}}"
+      disabled="{{!canLogin || loading || !agreementChecked}}"
       bindtap="onLogin"
     >
       微信授权一键登录
@@ -68,12 +88,5 @@
     <button class="skip-login-button" bindtap="onSkip">
       暂不登录，返回首页
     </button>
-
-    <view class="agreement-text">
-      <text>登录即表示同意</text>
-      <text class="agreement-link" data-type="user_agreement" catchtap="onOpenLegal">《用户协议》</text>
-      <text>和</text>
-      <text class="agreement-link" data-type="privacy" catchtap="onOpenLegal">《隐私政策》</text>
-    </view>
   </view>
 </view>

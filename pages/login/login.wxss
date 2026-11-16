@@ -248,12 +248,48 @@ page {
   text-align: center;
 }
 
+/* 协议主动勾选：默认空心未选，用户点击后才选中（微信审核红线：不得默认同意） */
+.agreement-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  margin: 20rpx 0 4rpx;
+}
+
+.agreement-checkbox {
+  flex: 0 0 auto;
+  width: 30rpx;
+  height: 30rpx;
+  margin-right: 10rpx;
+  border: 2rpx solid #b9a580;
+  border-radius: 6rpx;
+  background: #fffdf7;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+}
+
+.agreement-checkbox.is-checked {
+  border-color: #a77d3f;
+  background: #a77d3f;
+}
+
+.agreement-checkbox-hover {
+  opacity: .7;
+}
+
+.agreement-checkbox-tick {
+  color: #fffdf7;
+  font-size: 22rpx;
+  line-height: 1;
+}
+
 .agreement-text {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: center;
-  margin-top: 8rpx;
   color: #aa9d8a;
   font-size: 20rpx;
   line-height: 1.5;
