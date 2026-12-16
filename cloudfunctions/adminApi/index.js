@@ -857,6 +857,10 @@ async function generateRecommendations(payload, admin, requestId) {
   const calendarMap = new Map((calendarResult.data || []).map(item => [item.date, item]))
   // 勾选「覆盖已有草稿」时，只回填未发布且未人工调整过的记录，绝不覆盖运营成果
   const overwriteDraft = payload.overwriteDraft === true
+  // 勾选「刷新已发布」时，用最新素材库重排「已发布 + 未人工调整」的记录，保持 published 状态。
+  // 解决「新素材已上传、小程序却仍展示旧素材」：发布快照锁的是素材 ID，必须主动重排才会换。
+  // 人工调整过（manualOverride=true）的记录一律跳过，绝不覆盖运营排版。
+  const refreshPublished = payload.refreshPublished === true
 
   const drafts = []
   const updates = []
@@ -881,23 +885,31 @@ async function generateRecommendations(payload, admin, requestId) {
     const existing = existingMap.get(date)
 
     if (existing) {
+      // 刷新已发布：仅「已发布 + 未人工调整」，重排后保持 published（不回退成草稿）
+      const canRefresh = refreshPublished
+        && existing.status === 'published'
+        && existing.manualOverride !== true
+      // 覆盖草稿：仅「未发布 + 未人工调整」，沿用原语义
       const canOverwrite = overwriteDraft
         && existing.status !== 'published'
         && existing.manualOverride !== true
-      if (!canOverwrite) {
+      if (!canRefresh && !canOverwrite) {
         skipped += 1
         continue
       }
-      updates.push({
-        id: existing._id,
-        patch: {
-          ...content,
-          ruleVersion,
-          updatedAt: db.serverDate(),
-          updatedBy: admin.uid,
-          version: safeNumber(existing.version, 1, 1) + 1
-        }
-      })
+      const patch = {
+        ...content,
+        ruleVersion,
+        updatedAt: db.serverDate(),
+        updatedBy: admin.uid,
+        version: safeNumber(existing.version, 1, 1) + 1
+      }
+      if (canRefresh) {
+        // 保持发布态并重刷 publishAt，保证线上立即按新素材 ID 取数
+        patch.status = 'published'
+        patch.publishAt = db.serverDate()
+      }
+      updates.push({ id: existing._id, patch })
       continue
     }
 

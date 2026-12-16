@@ -80,6 +80,25 @@ test('穿搭详情：批量生成可回填空草稿，且不覆盖已发布/人�
   assert.match(adminApi, /existing\.manualOverride !== true/)
 })
 
+test('穿搭详情：可刷新已发布快照，让新上传素材被重新匹配（人工调整不动）', () => {
+  // 前端：勾选框 + 传参
+  assert.match(recommendationsPage, /refreshPublished/)
+  assert.match(recommendationsPage, /刷新已发布/)
+  // 云函数：解析开关、只刷已发布且未人工调整、保持 published 并刷新 publishAt
+  assert.match(adminApi, /payload\.refreshPublished === true/)
+  assert.match(adminApi, /existing\.status === 'published'/)
+  assert.match(adminApi, /patch\.status = 'published'/)
+  assert.match(adminApi, /patch\.publishAt = db\.serverDate\(\)/)
+  // 人工调整记录始终跳过
+  assert.match(adminApi, /existing\.manualOverride !== true/)
+})
+
+test('穿搭详情：查看弹窗三个素材选择不再折叠，选中项全部平铺展示', () => {
+  assert.doesNotMatch(recommendationsPage, /collapse-tags/)
+  assert.match(recommendationsPage, /class="material-select"/)
+  assert.match(recommendationsPage, /row-gap:\s*4px/)
+})
+
 test('穿搭详情：批量发布走多选与独立接口，失败明细可见', () => {
   assert.match(recommendationsPage, /type="selection"/)
   assert.match(recommendationsPage, /@selection-change="onSelectionChange"/)

@@ -111,9 +111,14 @@ test('相册箭头移到图片左右两侧，且不拦截图片点击', () => {
   assert.match(detailWxml, /show-menu-by-longpress/)
 })
 
-test('相册属性卡改暗色玻璃，与预览底色融合', () => {
-  assert.match(detailWxss, /\.preview-meta\s*\{[^}]*rgba\(58, 49, 37/s)
-  assert.match(detailWxss, /\.preview-title\s*\{[^}]*color:\s*#f6ecd8/s)
-  assert.match(detailWxss, /\.preview-badge\s*\{[^}]*rgba\(246, 236, 216/s)
-  assert.doesNotMatch(detailWxss, /\.preview-meta\s*\{[^}]*rgba\(255, 253, 247/s)
+test('相册改白底 + 浅色属性卡，适配透明素材掩盖抠图瑕疵', () => {
+  // 预览层改白底，属性卡为浅色玻璃，文字全部深色，箭头浅底深字
+  assert.match(detailWxss, /\.preview-layer\s*\{[^}]*background:\s*rgba\(250, 248, 243/s)
+  assert.match(detailWxss, /\.preview-meta\s*\{[^}]*rgba\(255, 255, 255/s)
+  assert.match(detailWxss, /\.preview-title\s*\{[^}]*color:\s*#3d3529/s)
+  assert.match(detailWxss, /\.preview-badge\s*\{[^}]*rgba\(96, 74, 42/s)
+  assert.match(detailWxss, /\.preview-arrow\s*\{[^}]*background:\s*rgba\(255, 255, 255/s)
+  // 旧的暗色配置必须被替换干净
+  assert.doesNotMatch(detailWxss, /\.preview-layer\s*\{[^}]*rgba\(22, 18, 13/s)
+  assert.doesNotMatch(detailWxss, /\.preview-meta\s*\{[^}]*rgba\(58, 49, 37/s)
 })

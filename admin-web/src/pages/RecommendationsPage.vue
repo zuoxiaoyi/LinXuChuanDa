@@ -33,10 +33,12 @@ const generateForm = reactive<{
   range: [string, string] | null
   ruleVersion: string
   overwriteDraft: boolean
+  refreshPublished: boolean
 }>({
   range: null,
   ruleVersion: '2026.1',
-  overwriteDraft: false
+  overwriteDraft: false,
+  refreshPublished: false
 })
 const generateRules: FormRules<typeof generateForm> = {
   range: [{ required: true, message: '请选择生成日期范围', trigger: 'change' }],
@@ -126,9 +128,10 @@ async function generate() {
       startDate: generateForm.range![0],
       endDate: generateForm.range![1],
       ruleVersion: generateForm.ruleVersion,
-      overwriteDraft: generateForm.overwriteDraft
+      overwriteDraft: generateForm.overwriteDraft,
+      refreshPublished: generateForm.refreshPublished
     })
-    const summary = `新增${result.generated}天、回填${result.updated || 0}天、跳过${result.skipped}天`
+    const summary = `新增${result.generated}天、刷新/回填${result.updated || 0}天、跳过${result.skipped}天`
     if (result.unfilled) {
       ElMessage.warning(
         `${summary}；其中${result.unfilled}天素材不足，需先补充已发布的穿搭与配饰`
@@ -445,8 +448,11 @@ onMounted(load)
       <el-checkbox v-model="generateForm.overwriteDraft" class="overwrite-option">
         回填已有草稿（把早期生成的空记录补齐，已发布或人工调整过的不动）
       </el-checkbox>
+      <el-checkbox v-model="generateForm.refreshPublished" class="overwrite-option">
+        刷新已发布（上传新素材后勾选，按最新素材库重新匹配；人工调整过的记录不动）
+      </el-checkbox>
       <el-alert
-        title="按当日宜穿色自动挑选 3 套最佳、3 套次佳与 3 个配饰，结果只保存为草稿，不会自动发布。"
+        title="按当日宜穿色自动挑选 3 套最佳、3 套次佳与 3 个配饰。默认只存草稿；若上传了新穿搭却仍展示旧素材，勾选「刷新已发布」即可用最新素材重排并即时生效。"
         type="warning"
         :closable="false"
       />
@@ -507,12 +513,12 @@ onMounted(load)
 
       <el-form label-position="top" class="detail-form">
         <el-form-item label="最佳穿搭（建议 3 套）">
-          <el-select v-model="detailForm.bestOutfitIds" multiple filterable collapse-tags style="width: 100%">
+          <el-select v-model="detailForm.bestOutfitIds" multiple filterable class="material-select">
             <el-option v-for="opt in outfitOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </el-form-item>
         <el-form-item label="次佳穿搭（建议 3 套）">
-          <el-select v-model="detailForm.secondaryOutfitIds" multiple filterable collapse-tags style="width: 100%">
+          <el-select v-model="detailForm.secondaryOutfitIds" multiple filterable class="material-select">
             <el-option v-for="opt in outfitOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
         </el-form-item>
@@ -521,9 +527,8 @@ onMounted(load)
             v-model="detailForm.accessoryIds"
             multiple
             filterable
-            collapse-tags
             :multiple-limit="3"
-            style="width: 100%"
+            class="material-select"
           >
             <el-option v-for="opt in accessoryOptions" :key="opt.value" :label="opt.label" :value="opt.value" />
           </el-select>
@@ -572,5 +577,21 @@ onMounted(load)
 
 .detail-form {
   margin-top: 8px;
+}
+
+/* 三个素材下拉：不折叠，选中的最多 3 项全部平铺展示，直观且可继续增删 */
+.material-select {
+  width: 100%;
+}
+
+.material-select :deep(.el-select__wrapper) {
+  min-height: 40px;
+  align-items: flex-start;
+  padding: 4px 6px;
+}
+
+.material-select :deep(.el-select__tags) {
+  flex-wrap: wrap;
+  row-gap: 4px;
 }
 </style>
