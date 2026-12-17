@@ -28,31 +28,38 @@ test('未开流量主时收掉假门槛：广告不可用不放行，也不留�
   assert.match(indexJs, /广告暂不可用，请稍后再试/)
 })
 
-test('锁日期先弹说明框再判登录，保证点击必有可见反馈', () => {
+test('锁日期用页面浮层提示，确认后再判登录，点击必有可见反馈', () => {
   const detailJs = readFileSync(join(root, 'pages/detail/detail.js'), 'utf8')
+  const indexWxml = readFileSync(join(root, 'pages/index/index.wxml'), 'utf8')
+  const detailWxml = readFileSync(join(root, 'pages/detail/detail.wxml'), 'utf8')
   const authJs = readFileSync(join(root, 'utils/auth.js'), 'utf8')
 
-  // 首页/详情页：解锁函数体内 showModal 必须出现在 requireLogin 之前（先弹框，确认后再判登录）。
-  // 只截取函数体，避免命中文件顶部的 import 语句。
-  function unlockBody(source, fnName) {
-    const start = source.indexOf(`${fnName}(index) {`)
-    assert.ok(start > -1, `${fnName} 必须存在`)
+  // 两页的解锁入口改用 setData 显示浮层，不再依赖 wx.showModal（原生弹窗在部分环境被静默吞掉）
+  assert.match(indexJs, /onUnlockWeekByAd/)
+  assert.match(indexJs, /setData\(\{\s*unlockSheetVisible:\s*true/)
+  assert.match(indexJs, /onConfirmUnlock/)
+  assert.doesNotMatch(indexJs, /wx\.showModal\(\{/)
+  assert.match(detailJs, /promptUnlock/)
+  assert.match(detailJs, /setData\(\{\s*unlockSheetVisible:\s*true/)
+  assert.match(detailJs, /onConfirmUnlock/)
+  assert.doesNotMatch(detailJs, /wx\.showModal\(\{/)
+
+  // 模板里必须有 wx:if 驱动的浮层，且带 v2 标记便于确认新代码生效
+  assert.match(indexWxml, /class="unlock-sheet-mask" wx:if="\{\{unlockSheetVisible\}\}"/)
+  assert.match(detailWxml, /class="unlock-sheet-mask" wx:if="\{\{unlockSheetVisible\}\}"/)
+  assert.match(indexWxml, /v2/)
+  assert.match(detailWxml, /v2/)
+
+  // 确认回调里先判登录、再播广告：登录判断必须存在
+  const confirmBody = source => {
+    const start = source.indexOf('onConfirmUnlock() {')
+    assert.ok(start > -1, 'onConfirmUnlock 必须存在')
     const rest = source.slice(start)
     const end = rest.indexOf('\n  },')
     return end > -1 ? rest.slice(0, end) : rest
   }
-
-  const indexBody = unlockBody(indexJs, 'onUnlockWeekByAd')
-  const indexModal = indexBody.indexOf('wx.showModal')
-  const indexRequireLogin = indexBody.indexOf('requireLogin')
-  assert.ok(indexModal > -1 && indexRequireLogin > -1)
-  assert.ok(indexModal < indexRequireLogin, '首页必须先 showModal 再判登录')
-
-  const detailBody = unlockBody(detailJs, 'promptUnlock')
-  const detailModal = detailBody.indexOf('wx.showModal')
-  const detailRequireLogin = detailBody.indexOf('requireLogin')
-  assert.ok(detailModal > -1 && detailRequireLogin > -1)
-  assert.ok(detailModal < detailRequireLogin, '详情页必须先 showModal 再判登录')
+  assert.match(confirmBody(indexJs), /isLoggedIn\(\)/)
+  assert.match(confirmBody(detailJs), /isLoggedIn\(\)/)
 
   // 登录态具备本地缓存自愈，避免回跳后 globalData 未同步导致静默
   assert.match(authJs, /getStorageSync\('userInfo'\)/)

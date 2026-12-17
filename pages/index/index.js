@@ -61,7 +61,9 @@ Page(withShare({
     weatherSnapshot: null,
     selectedWeatherLocation: null,
     isLogin: false,
-    unlocking: false
+    unlocking: false,
+    unlockSheetVisible: false,
+    unlockSheetIndex: -1
   },
 
   onLoad() {
@@ -338,26 +340,31 @@ Page(withShare({
   },
 
   onUnlockWeekByAd(index) {
-    // 保险：门槛关闭时就算残留锁态也直接放行，不弹任何广告弹窗
+    // 保险：门槛关闭时就算残留锁态也直接放行，不弹任何浮层
     if (!isAdGateEnabled()) {
       this.applyDateSelection(index)
       return
     }
-    // 先弹说明框再判登录：保证任何登录态下点击锁日期都必有可见反馈，
-    // 避免登录回跳后 globalData 未同步时既没弹解锁框也没弹登录框的「静默」。
-    wx.showModal({
-      title: '解锁未来四天',
-      content: '完整观看一次激励视频后，可永久解锁本周后四天穿搭。',
-      confirmText: '看广告解锁',
-      success: res => {
-        if (!res.confirm) return
-        if (!isLoggedIn()) {
-          requireLogin('登录后才能看广告解锁穿搭日期，是否现在去登录？', '/pages/index/index')
-          return
-        }
-        this.showUnlockAd(index)
-      }
-    })
+    // 用页面内浮层替代原生模态弹窗：原生弹窗在部分真机/模拟器上会被静默吞掉，
+    // 浮层由 setData 驱动、wx:if 渲染，点锁日期必定可见（v2 标记用于确认新代码已生效）。
+    this.setData({ unlockSheetVisible: true, unlockSheetIndex: index })
+  },
+
+  noop() {},
+
+  onCloseUnlockSheet() {
+    this.setData({ unlockSheetVisible: false })
+  },
+
+  onConfirmUnlock() {
+    const index = this.data.unlockSheetIndex
+    this.setData({ unlockSheetVisible: false })
+    if (!Number.isInteger(index)) return
+    if (!isLoggedIn()) {
+      requireLogin('登录后才能看广告解锁穿搭日期，是否现在去登录？', '/pages/index/index')
+      return
+    }
+    this.showUnlockAd(index)
   },
 
   showUnlockAd(index) {
