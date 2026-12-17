@@ -442,3 +442,163 @@ page {
   color: rgba(246, 236, 216, .62);
   font-size: 22rpx;
 }
+
+/* 月历签到卡片 */
+.calendar-card {
+  margin-top: 22rpx;
+  padding: 26rpx;
+  border: 1rpx solid rgba(185, 156, 107, .28);
+  border-radius: 22rpx;
+  background: rgba(255, 253, 247, .9);
+  box-shadow: 0 8rpx 24rpx rgba(100, 75, 38, .08);
+}
+
+.calendar-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.calendar-month {
+  color: #9b743a;
+  font-size: 23rpx;
+}
+
+.calendar-sub {
+  margin-top: 8rpx;
+  color: #a69a86;
+  font-size: 19rpx;
+}
+
+.calendar-week {
+  display: flex;
+  margin-top: 20rpx;
+  text-align: center;
+  color: #a69a86;
+  font-size: 20rpx;
+}
+
+.calendar-week text {
+  flex: 1;
+}
+
+.calendar-grid {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 12rpx;
+}
+
+.calendar-cell {
+  position: relative;
+  box-sizing: border-box;
+  width: calc(100% / 7 - 6rpx);
+  margin-right: 6rpx;
+  margin-bottom: 10rpx;
+  height: 72rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12rpx;
+  background: #f6f0e2;
+}
+
+.calendar-cell--empty {
+  background: transparent;
+}
+
+.calendar-day {
+  font-size: 24rpx;
+  color: #6b5c46;
+}
+
+.calendar-mark {
+  margin-top: 2rpx;
+  font-size: 18rpx;
+  line-height: 1;
+}
+
+/* 已签到：暖金底 + 对勾 */
+.calendar-cell--signed,
+.calendar-cell--today-signed {
+  background: #e7d5b2;
+}
+
+.calendar-cell--signed .calendar-day,
+.calendar-cell--today-signed .calendar-day {
+  color: #7a5a24;
+  font-weight: 600;
+}
+
+.calendar-cell--signed .calendar-mark,
+.calendar-cell--today-signed .calendar-mark {
+  color: #9b743a;
+  font-size: 22rpx;
+  font-weight: 700;
+}
+
+/* 可补签：浅金描边 + 「补」字，可点 */
+.calendar-cell--makeup {
+  background: #fbf3e2;
+  border: 1rpx solid #c9a86a;
+}
+
+.calendar-cell--makeup .calendar-mark {
+  color: #9b743a;
+  font-weight: 700;
+}
+
+/* 今天待签：深金描边高亮 */
+.calendar-cell--today {
+  background: #fbf3e2;
+  border: 2rpx solid #9b743a;
+}
+
+.calendar-cell--today .calendar-day {
+  color: #7a5a24;
+  font-weight: 700;
+}
+
+.calendar-cell--today .calendar-mark {
+  color: #9b743a;
+  font-weight: 700;
+}
+
+/* 未来 / 漏签额度用尽：灰化 */
+.calendar-cell--future,
+.calendar-cell--missed {
+  background: #f0ece3;
+}
+
+.calendar-cell--future .calendar-day,
+.calendar-cell--missed .calendar-day,
+.calendar-cell--future .calendar-mark,
+.calendar-cell--missed .calendar-mark {
+  color: #b8ad99;
+}
+
+.calendar-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20rpx;
+  margin-top: 20rpx;
+  color: #a69a86;
+  font-size: 19rpx;
+}
+
+.calendar-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.legend-dot {
+  width: 18rpx;
+  height: 18rpx;
+  border-radius: 5rpx;
+}
+
+.legend-dot--signed { background: #e7d5b2; }
+.legend-dot--makeup { background: #fbf3e2; border: 1rpx solid #c9a86a; }
+.legend-dot--today { background: #fbf3e2; border: 2rpx solid #9b743a; }
+.legend-dot--future { background: #f0ece3; }

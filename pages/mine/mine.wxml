@@ -66,13 +66,38 @@
           看广告翻倍
         </text>
         <text class="bonus-claimed" wx:elif="{{adGateEnabled && todayBonusClaimed}}">翻倍已领</text>
-        <text
-          class="bonus-entry makeup-entry"
-          wx:if="{{canMakeUp}}"
+      </view>
+    </view>
+
+    <!-- 月历签到：整月日期格子，已签打勾、漏签显示「补」可看广告补签 -->
+    <view class="calendar-card" wx:if="{{calendar}}">
+      <view class="calendar-head">
+        <text class="card-title">签到日历</text>
+        <text class="calendar-month">{{calendar.label}}</text>
+      </view>
+      <view class="calendar-sub">本月补签 {{makeUpUsed}}/{{makeUpLimit}} 次 · 补签不计入连续</view>
+      <view class="calendar-week">
+        <text wx:for="{{['一','二','三','四','五','六','日']}}" wx:key="*this">{{item}}</text>
+      </view>
+      <view class="calendar-grid">
+        <view
+          wx:for="{{calendar.cells}}"
+          wx:key="index"
+          class="calendar-cell calendar-cell--{{item.state}}"
+          data-date="{{item.date}}"
           bindtap="onMakeUpCheckIn"
         >
-          补签昨日
-        </text>
+          <text class="calendar-day">{{item.day}}</text>
+          <text class="calendar-mark" wx:if="{{item.state === 'signed' || item.state === 'today-signed'}}">✓</text>
+          <text class="calendar-mark" wx:elif="{{item.state === 'makeup'}}">补</text>
+          <text class="calendar-mark calendar-mark--today" wx:elif="{{item.state === 'today'}}">今</text>
+        </view>
+      </view>
+      <view class="calendar-legend">
+        <view class="calendar-legend-item"><view class="legend-dot legend-dot--signed"></view><text>已签到</text></view>
+        <view class="calendar-legend-item"><view class="legend-dot legend-dot--makeup"></view><text>可补签</text></view>
+        <view class="calendar-legend-item"><view class="legend-dot legend-dot--today"></view><text>今天</text></view>
+        <view class="calendar-legend-item"><view class="legend-dot legend-dot--future"></view><text>未到</text></view>
       </view>
     </view>
 

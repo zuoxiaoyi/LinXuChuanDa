@@ -45,7 +45,7 @@ test('我的页：广告翻倍入口随开关隐藏，补签不受广告阻塞',
   assert.match(wxml, /adGateEnabled && todayChecked && !todayBonusClaimed/)
   assert.match(wxml, /adGateEnabled && todayBonusClaimed/)
   assert.match(js, /showBonusOffer\(\) \{[\s\S]{0,160}if \(!isAdGateEnabled\(\)\) return/)
-  assert.match(js, /if \(!isAdGateEnabled\(\)\) \{[\s\S]{0,120}await this\.claimMakeUp\(\)/)
+  assert.match(js, /if \(!isAdGateEnabled\(\)\) \{[\s\S]{0,120}this\.claimMakeUp\(date\)/)
 })
 
 test('sitemap 只收录内容页，登录/隐私/我的/开屏不参与收录', () => {

@@ -6,8 +6,11 @@ const cloud = require('wx-server-sdk')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 const db = cloud.database()
+const _ = db.command
 // Skyline 下 <image> 不支持 cloud://，返回前统一换成 https 临时链接
 const { resolveImages } = require('./cloud-urls')
+// 与 checkIn 云函数保持一致：补签每月上限
+const MAKE_UP_LIMIT = 3
 
 exports.main = async (event, context) => {
   const { OPENID } = cloud.getWXContext()
@@ -25,17 +28,23 @@ exports.main = async (event, context) => {
     // 头像可能是 cloud:// 文件 ID，Skyline 下 <image> 直接渲染会失败，这里换成 https
     if (user) await resolveImages(user)
 
-    // 查询今日是否已签到
-    const checkinRes = await db.collection('checkins').where({
+    // 一次查出本月全部签到记录，供「我的」页月历渲染；一个月最多 31 条，limit 40 足够
+    const monthPrefix = todayStr.slice(0, 7)
+    const monthCheckinRes = await db.collection('checkins').where({
       _openid: OPENID,
-      date: todayStr
-    }).get()
+      date: _.gte(`${monthPrefix}-01`).and(_.lte(`${monthPrefix}-31`))
+    }).limit(40).get()
+    const monthCheckins = monthCheckinRes.data.map(item => item.date)
+    const makeUpUsed = monthCheckinRes.data.filter(item => item.makeUp === true).length
 
-    // 计算昨日日期，用于判断是否可以补签
-    const yesterday = new Date(Date.now() + 8 * 60 * 60 * 1000 - 24 * 60 * 60 * 1000)
-    const yesterdayStr = `${yesterday.getUTCFullYear()}-${String(yesterday.getUTCMonth() + 1).padStart(2, '0')}-${String(yesterday.getUTCDate()).padStart(2, '0')}`
+    // 今日签到状态从本月记录里派生，避免重复查库
+    const todayRecord = monthCheckinRes.data.find(item => item.date === todayStr)
+    const todayChecked = !!todayRecord
+    const todayBonusClaimed = todayChecked ? !!todayRecord.bonusClaimed : false
+
+    // 兼容旧字段：canMakeUp 表示「本月还有补签额度且存在历史签到」
     const lastCheckInDate = user?.lastCheckInDate || ''
-    const canMakeUp = !!lastCheckInDate && lastCheckInDate !== yesterdayStr
+    const canMakeUp = !!lastCheckInDate && makeUpUsed < MAKE_UP_LIMIT
 
     // 查询收藏列表（关联穿搭数据）
     const collectRes = await db.collection('collections').where({
@@ -58,12 +67,15 @@ exports.main = async (event, context) => {
 
     return {
       user,
-      todayChecked: checkinRes.data.length > 0,
-      todayBonusClaimed: checkinRes.data.length > 0
-        ? !!checkinRes.data[0].bonusClaimed
-        : false,
+      todayChecked,
+      todayBonusClaimed,
       streakCount: user?.streakCount || 0,
       canMakeUp,
+      // 月历签到新增字段
+      todayStr,
+      monthCheckins,
+      makeUpUsed,
+      makeUpLimit: MAKE_UP_LIMIT,
       collections
     }
   } catch (err) {
@@ -72,6 +84,11 @@ exports.main = async (event, context) => {
       user: null,
       todayChecked: false,
       todayBonusClaimed: false,
+      canMakeUp: false,
+      todayStr,
+      monthCheckins: [],
+      makeUpUsed: 0,
+      makeUpLimit: MAKE_UP_LIMIT,
       collections: []
     }
   }

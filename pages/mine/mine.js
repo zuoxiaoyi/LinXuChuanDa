@@ -3,6 +3,7 @@ const { isLoggedIn, requireLogin } = require('../../utils/auth')
 const { toDisplayUrl, safePlaceholder, isDefaultWxAvatar } = require('../../utils/cloudfile')
 const { withShare, isSinglePageMode } = require('../../utils/share')
 const { isAdGateEnabled } = require('../../utils/ad-gate')
+const { buildMonthCalendar } = require('../../utils/date-key')
 
 // 后台「内容配置 → 灵序穿搭简介」未发布或请求失败时的本地兜底文案。
 // 必须与后台已发布版本保持一致，且不含风水 / 运势等审核敏感表述。
@@ -16,6 +17,11 @@ Page(withShare({
     todayBonusClaimed: false,
     streakCount: 0,
     canMakeUp: false,
+    // 月历签到：整月日期格子 + 本月补签额度
+    calendar: null,
+    todayStr: '',
+    makeUpUsed: 0,
+    makeUpLimit: 3,
     // 未开流量主时隐藏「看广告翻倍」入口，避免出现点了领不到的假门槛
     adGateEnabled: false,
     collectedList: [],
@@ -112,6 +118,24 @@ Page(withShare({
     if (this.handleAdError) this.rewardedVideoAd.offError(this.handleAdError)
   },
 
+  // 统一播放激励视频：看完(isEnded)执行 onDone，中途关闭给提示
+  playAdFor(onDone) {
+    if (!this.rewardedVideoAd) {
+      wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
+      return
+    }
+    this.pendingAdDone = onDone
+    this.rewardedVideoAd.show().catch(() => {
+      this.rewardedVideoAd.load()
+        .then(() => this.rewardedVideoAd.show())
+        .catch(err => {
+          console.error('激励视频展示失败:', err)
+          wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
+          this.pendingAdDone = null
+        })
+    })
+  },
+
   onShow() {
     const loggedIn = isLoggedIn()
     // 本地缓存里的 avatarUrl 可能是 cloud://（Skyline 下 <image> 无法显示），
@@ -139,6 +163,9 @@ Page(withShare({
         points: 0,
         todayChecked: false,
         todayBonusClaimed: false,
+        calendar: null,
+        todayStr: '',
+        makeUpUsed: 0,
         collectedList: [],
         loading: false,
         error: '',
@@ -169,6 +196,13 @@ Page(withShare({
         avatarUrl: avatarUrl || '/images/icons/user.png'
       }
 
+      const todayStr = result.todayStr || ''
+      const makeUpUsed = result.makeUpUsed || 0
+      const makeUpLimit = result.makeUpLimit || 3
+      const calendar = buildMonthCalendar(todayStr, result.monthCheckins || [], {
+        makeUpUsed,
+        makeUpLimit
+      })
       this.setData({
         userInfo: displayUser,
         points: user.points || 0,
@@ -176,6 +210,10 @@ Page(withShare({
         todayBonusClaimed: !!result.todayBonusClaimed,
         streakCount: result.streakCount || 0,
         canMakeUp: !!result.canMakeUp,
+        todayStr,
+        makeUpUsed,
+        makeUpLimit,
+        calendar,
         collectedList: result.collections || []
       }, () => this.measureDock())
       this.profileLoaded = true
@@ -272,15 +310,13 @@ Page(withShare({
     this.rewardedVideoAd = wx.createRewardedVideoAd({ adUnitId })
     this.handleAdClose = (res) => {
       if (res === undefined || res.isEnded) {
-        if (this.pendingAdAction === 'makeup') {
-          this.claimMakeUp()
-        } else {
-          this.claimCheckInBonus()
-        }
+        const done = this.pendingAdDone
+        this.pendingAdDone = null
+        if (typeof done === 'function') done()
       } else {
+        this.pendingAdDone = null
         wx.showToast({ title: '完整观看广告后才能领取', icon: 'none' })
       }
-      this.pendingAdAction = ''
     }
     this.handleAdError = (err) => {
       console.error('激励视频加载失败:', err)
@@ -302,23 +338,7 @@ Page(withShare({
       wx.showToast({ title: '今日翻倍奖励已领取', icon: 'none' })
       return
     }
-    this.pendingAdAction = 'bonus'
-    if (!this.rewardedVideoAd) {
-      wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
-      return
-    }
-
-    try {
-      await this.rewardedVideoAd.show()
-    } catch (err) {
-      try {
-        await this.rewardedVideoAd.load()
-        await this.rewardedVideoAd.show()
-      } catch (loadErr) {
-        console.error('激励视频展示失败:', loadErr)
-        wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
-      }
-    }
+    this.playAdFor(() => this.claimCheckInBonus())
   },
 
   async claimCheckInBonus() {
@@ -367,41 +387,32 @@ Page(withShare({
     }
   },
 
-  async onMakeUpCheckIn() {
+  // 月历上点某个「补」格子：先看日期是否可补，再看广告补签
+  onMakeUpCheckIn(e) {
+    const date = (e && e.currentTarget && e.currentTarget.dataset.date) || ''
     if (!requireLogin('登录后才能补签')) return
-    if (!this.data.canMakeUp) {
-      wx.showToast({ title: '暂无可补签日期', icon: 'none' })
+    if (!date) return // 点占位格/已签格/今天/未来格，无动作
+    // 只允许补签「漏签且可补」的格子，防止重复点击已签日期
+    const cell = (this.data.calendar?.cells || []).find(c => c.date === date)
+    if (!cell || cell.state !== 'makeup') return
+    if (this.data.makeUpUsed >= this.data.makeUpLimit) {
+      wx.showToast({ title: `本月补签次数已用完（每月${this.data.makeUpLimit}次）`, icon: 'none' })
       return
     }
     // 未开流量主时补签直接可用（本来也无广告可看），不给用户看开发态提示
     if (!isAdGateEnabled()) {
-      await this.claimMakeUp()
+      this.claimMakeUp(date)
       return
     }
-    if (!this.rewardedVideoAd) {
-      wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
-      return
-    }
-    this.pendingAdAction = 'makeup'
-    try {
-      await this.rewardedVideoAd.show()
-    } catch (err) {
-      try {
-        await this.rewardedVideoAd.load()
-        await this.rewardedVideoAd.show()
-      } catch (loadErr) {
-        console.error('激励视频展示失败:', loadErr)
-        wx.showToast({ title: '广告暂不可用，请稍后再试', icon: 'none' })
-      }
-    }
+    this.playAdFor(() => this.claimMakeUp(date))
   },
 
-  async claimMakeUp() {
+  async claimMakeUp(date) {
     try {
       wx.showLoading({ title: '补签中' })
       const res = await wx.cloud.callFunction({
         name: 'checkIn',
-        data: { action: 'makeUpCheckIn' }
+        data: { action: 'makeUpCheckIn', date }
       })
       const result = res.result || {}
       if (!result.success) {
@@ -410,13 +421,14 @@ Page(withShare({
       }
       this.setData({
         points: result.points,
-        streakCount: result.streakCount,
-        canMakeUp: false
+        makeUpUsed: result.makeUpUsed != null ? result.makeUpUsed : this.data.makeUpUsed + 1
       })
       app.globalData.points = result.points
+      // 补签不计入连续，直接用本地数据重建日历，避免整页重载丢滚动位置
+      this.rebuildCalendarAfterMakeUp(date)
       wx.showModal({
         title: '补签成功',
-        content: `已补签 ${result.madeUpDate}，连续签到 ${result.streakCount} 天，获得 ${result.addPoints} 积分。`,
+        content: `已补签 ${result.madeUpDate}，获得 ${result.addPoints} 积分（补签不计入连续签到）。`,
         showCancel: false,
         confirmText: '好的'
       })
@@ -426,6 +438,22 @@ Page(withShare({
     } finally {
       wx.hideLoading()
     }
+  },
+
+  // 把刚补签的日期并入已签集合，重建月历（不重新拉接口，保留滚动位置）
+  rebuildCalendarAfterMakeUp(date) {
+    const calendar = this.data.calendar
+    if (!calendar) return
+    const signed = (calendar.cells || [])
+      .filter(c => c.state === 'signed' || c.state === 'today-signed')
+      .map(c => c.date)
+    if (signed.indexOf(date) < 0) signed.push(date)
+    this.setData({
+      calendar: buildMonthCalendar(this.data.todayStr, signed, {
+        makeUpUsed: this.data.makeUpUsed,
+        makeUpLimit: this.data.makeUpLimit
+      })
+    })
   },
 
   onGoDetail(e) {
