@@ -153,7 +153,7 @@
 <!-- 解锁提示浮层：替代 wx.showModal，setData 驱动，点锁日期必有可见反馈 -->
 <view class="unlock-sheet-mask" wx:if="{{unlockSheetVisible}}" catchtap="onCloseUnlockSheet">
   <view class="unlock-sheet" catchtap="noop">
-    <view class="unlock-sheet-badge">解锁未来四天 · v2</view>
+    <view class="unlock-sheet-badge">穿搭特权</view>
     <view class="unlock-sheet-title">看一次广告，解锁后四天</view>
     <view class="unlock-sheet-desc">完整观看一段激励视频后，即可永久解锁本周后四天穿搭。</view>
     <view class="unlock-sheet-actions">

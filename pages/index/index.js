@@ -346,7 +346,7 @@ Page(withShare({
       return
     }
     // 用页面内浮层替代原生模态弹窗：原生弹窗在部分真机/模拟器上会被静默吞掉，
-    // 浮层由 setData 驱动、wx:if 渲染，点锁日期必定可见（v2 标记用于确认新代码已生效）。
+    // 浮层由 setData 驱动、wx:if 渲染，点锁日期必定可见。
     this.setData({ unlockSheetVisible: true, unlockSheetIndex: index })
   },
 

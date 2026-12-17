@@ -44,11 +44,13 @@ test('锁日期用页面浮层提示，确认后再判登录，点击必有可�
   assert.match(detailJs, /onConfirmUnlock/)
   assert.doesNotMatch(detailJs, /wx\.showModal\(\{/)
 
-  // 模板里必须有 wx:if 驱动的浮层，且带 v2 标记便于确认新代码生效
+  // 模板里必须有 wx:if 驱动的浮层；徽标为正式文案，不得残留诊断标记 v2
   assert.match(indexWxml, /class="unlock-sheet-mask" wx:if="\{\{unlockSheetVisible\}\}"/)
   assert.match(detailWxml, /class="unlock-sheet-mask" wx:if="\{\{unlockSheetVisible\}\}"/)
-  assert.match(indexWxml, /v2/)
-  assert.match(detailWxml, /v2/)
+  assert.match(indexWxml, /unlock-sheet-badge">穿搭特权</)
+  assert.match(detailWxml, /unlock-sheet-badge">穿搭特权</)
+  assert.doesNotMatch(indexWxml, /v2/)
+  assert.doesNotMatch(detailWxml, /v2/)
 
   // 确认回调里先判登录、再播广告：登录判断必须存在
   const confirmBody = source => {
