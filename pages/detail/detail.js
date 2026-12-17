@@ -569,16 +569,19 @@ Page(withShare({
   promptUnlock(index) {
     // 保险：门槛关闭时不弹广告弹窗（正常路径下 isDateLocked 已返回 false）
     if (!isAdGateEnabled()) return
-    if (!isLoggedIn()) {
-      goToLogin(`/pages/detail/detail?dateIndex=${index}`)
-      return
-    }
+    // 先弹说明框再判登录：保证任何登录态下点击锁日期都必有可见反馈，
+    // 避免登录回跳后 globalData 未同步时既没弹解锁框也没弹登录框的「静默」。
     wx.showModal({
       title: '解锁未来四天',
       content: '完整观看一次激励视频后，可永久解锁本周后四天穿搭。',
       confirmText: '看广告解锁',
       success: res => {
-        if (res.confirm) this.showUnlockAd(index)
+        if (!res.confirm) return
+        if (!isLoggedIn()) {
+          requireLogin('登录后才能看广告解锁穿搭日期，是否现在去登录？', `/pages/detail/detail?dateIndex=${index}`)
+          return
+        }
+        this.showUnlockAd(index)
       }
     })
   },

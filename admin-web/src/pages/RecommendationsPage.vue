@@ -323,7 +323,7 @@ onMounted(load)
   <PageHeader
     eyebrow="详情页配置"
     title="穿搭详情"
-    description="按日期配置小程序穿搭详情页展示的 6 套穿搭与幸运配饰；算法先生成草稿，运营核对后单条或批量发布。"
+    description="按日期配置小程序穿搭详情页展示的 6 套穿搭与幸运配饰；系统每月最后一天 23:59:59 自动生成次月整月草稿（人工调整过的日期不覆盖），运营核对后单条或批量发布。"
   >
     <el-button :icon="Refresh" @click="load">刷新</el-button>
     <el-button

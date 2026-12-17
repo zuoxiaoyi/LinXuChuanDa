@@ -285,6 +285,11 @@ test('穿搭详情：页面明确说明发布后控制哪些数据', () => {
   assert.match(recommendationsPage, /:multiple-limit="3"/)
 })
 
+test('穿搭详情：顶部描述标注月末 23:59:59 自动生成次月草稿', () => {
+  assert.match(recommendationsPage, /description="[^"]*每月最后一天 23:59:59 自动生成次月整月草稿/)
+  assert.match(recommendationsPage, /description="[^"]*人工调整过的日期不覆盖/)
+})
+
 test('内容配置：说明文案同步简介已接入「我的」页', () => {
   assert.match(contentPage, /「我的」页简介同步更新/)
   assert.match(contentPage, /「分享文案」目前仅供后台留存/)

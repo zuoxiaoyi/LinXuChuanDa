@@ -14,12 +14,11 @@ App({
     isLogin: false,    // 登录状态
     points: 0,         // 当前积分
     openid: '',        // 用户openid
-    // 激励视频广告位 ID：开通流量主并创建广告位后填写，例如 adunit-xxxxxxxx
-    rewardedVideoAdUnitId: '',
-    // 广告门槛总开关。流量主需累计 UV > 500（以官方最新规则为准），未开通前必须为 false：
-    // 关闭时 7 天穿搭全开放、隐藏「看广告」入口，避免出现点了直接放行的假门槛。
-    // 达标后填入上面的 ID 并把本项改为 true，即可恢复原有解锁 / 翻倍 / 补签链路。
-    adGateEnabled: false
+    // 激励视频广告位 ID（流量主 → 广告位管理 → 自主开发接入 → 穿搭解锁）
+    rewardedVideoAdUnitId: 'adunit-0cd50dceeaf1b78b',
+    // 广告门槛总开关。已开通流量主并创建激励广告位，开启后恢复「后 4 天看广告解锁 + 签到翻倍 + 补签」链路。
+    // 注意：小程序端版本审核通过后，广告组件还需单独审核（约 1 个工作日），期间线上暂不展示广告。
+    adGateEnabled: true
   },
 
   onLaunch() {

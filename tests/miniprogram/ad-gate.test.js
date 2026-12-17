@@ -6,7 +6,7 @@ const test = require('node:test')
 const root = join(__dirname, '..', '..')
 const read = file => readFileSync(join(root, file), 'utf8')
 
-test('广告门槛开关集中配置：未开流量主时默认关闭', () => {
+test('广告门槛开关集中配置：流量主开通后已开启且广告位 ID 已填', () => {
   const gate = read('utils/ad-gate.js')
   const app = read('app.js')
 
@@ -14,8 +14,9 @@ test('广告门槛开关集中配置：未开流量主时默认关闭', () => {
   // 必须双条件判定，避免只开开关却忘填广告位 ID 时又出现假门槛
   assert.match(gate, /globals\.adGateEnabled && globals\.rewardedVideoAdUnitId/)
   assert.match(gate, /module\.exports/)
-  assert.match(app, /adGateEnabled:\s*false/)
-  assert.match(app, /rewardedVideoAdUnitId:\s*''/)
+  // 激励广告位已创建，开关与 ID 必须同时就位，否则解锁链路不生效
+  assert.match(app, /adGateEnabled:\s*true/)
+  assert.match(app, /rewardedVideoAdUnitId:\s*'adunit-[0-9a-f]+'/)
 })
 
 test('三页锁态均由统一开关控制，且删除免费解锁后门', () => {
